@@ -1,0 +1,7 @@
+<body style="margin:0;background:transparent"><canvas id=c width=512 height=512></canvas><script type=module>
+import {CatGL} from '../src/overlay/catgl.js'; import {Rig} from '../src/overlay/rig.js';
+const m=new URLSearchParams(location.search).get('m'),g=c.getContext('2d'),r=new Rig();for(let i=0;i<90;i++){r.blink=3;r.update(.016,{clip:'sit',t:i*.016,time:i*.016,dir:1,look:[0,0]})}
+if(m=='mono'){g.fillStyle='#000';g.beginPath();g.moveTo(70,60);g.lineTo(200,150);g.quadraticCurveTo(256,138,312,150);g.lineTo(442,60);g.quadraticCurveTo(480,200,462,300);g.bezierCurveTo(440,500,72,500,50,300);g.quadraticCurveTo(32,200,70,60);g.fill();g.globalCompositeOperation='destination-out';for(const x of [170,342]){g.beginPath();g.ellipse(x,300,34,44,0,0,7);g.fill()}}
+else{const gl=new CatGL(1200);if(m=='app'){const q=g.createLinearGradient(0,0,0,512);q.addColorStop(0,'#5872a8');q.addColorStop(1,'#a9bfe0');g.beginPath();g.roundRect(24,24,464,464,108);g.fillStyle=q;g.fill();g.clip();g.fillStyle='#fff';for(let i=0;i<26;i++){g.globalAlpha=.8;g.beginPath();g.arc((Math.sin(i*12.9)*.5+.5)*500,(Math.sin(i*78.2+1)*.5+.5)*430,3+i%5,0,7);g.fill()}g.globalAlpha=1}
+g.imageSmoothingQuality='high';const s=m=='app'?1010:1090;g.drawImage(gl.draw(r,'zencefil',1),(m=='app'?-290:-318),(m=='app'?-150:-200),s,s)}
+document.title='ok'</script>

@@ -1,0 +1,19 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'"><title>Karpati</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;user-select:none;color:#33302e;font:14px/1.4 "Segoe UI Variable Text","Segoe UI",-apple-system,system-ui,sans-serif}
+body{display:grid;grid-template-columns:300px 1fr;background:#fbf6ee}
+.stage{position:relative;background:linear-gradient(#6d86b4,#b7c7e2 78%);overflow:hidden}.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.stage h1{position:absolute;left:24px;top:20px;margin:0;color:#fff;font:700 30px/1 "Segoe UI Variable Display","Segoe UI",-apple-system,system-ui;letter-spacing:-.02em}
+main{padding:22px 26px;display:flex;flex-direction:column;gap:15px;overflow:auto}
+.row{display:grid;gap:7px}.row>span{font-weight:600}.seg{display:flex;gap:3px;padding:3px;background:#efe5d6;border-radius:12px}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}.seg button{flex:1;padding:7px 6px;border-radius:9px}.seg button[aria-pressed=true]{background:#fff;font-weight:600;box-shadow:0 1px 3px rgba(60,40,20,.15)}
+.coats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.coats button{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;background:#efe5d6;font-size:13px;white-space:nowrap}.coats i{display:block;width:26px;height:26px;flex:none;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(40,30,20,.15)}.coats [aria-pressed=true]{background:#d5e6ea;box-shadow:0 0 0 2px #1f7f86}
+label{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:2px 0}input{appearance:none;width:40px;height:23px;margin:0;border-radius:12px;background:#d3c6b2;position:relative;cursor:pointer;transition:background .15s;flex:none}input:after{content:"";position:absolute;left:3px;top:3px;width:17px;height:17px;border-radius:50%;background:#fff;transition:transform .15s}input:checked{background:#1f7f86}input:checked:after{transform:translateX(17px)}
+.act{display:flex;gap:8px;margin-top:auto}.act button{flex:1;padding:9px 6px;border-radius:11px;background:#efe5d6}.act button:hover,.coats button:hover{background:#e6d8c3}:focus-visible{outline:2px solid #1f7f86;outline-offset:2px}
+</style><body><section class="stage"><canvas id="p"></canvas><h1>Karpati</h1></section>
+<main><div class="row"><span>Kedi</span><div class="coats" id="coat"></div></div>
+<div class="row"><span>Nerede dursun</span><div class="seg" data-k="mode"><button data-v="yanimda">Hep yanımda</button><button data-v="oyuncu">Ara sıra karda</button><button data-v="serbest">Karda serbest</button></div></div>
+<div class="row"><span>Boy</span><div class="seg" data-k="size"><button data-v="kucuk">Küçük</button><button data-v="orta">Orta</button><button data-v="buyuk">Büyük</button></div></div>
+<div class="row"><span>Kar yağışı</span><div class="seg" data-k="snow"><button data-v="kapali">Kapalı</button><button data-v="az">Az</button><button data-v="orta">Orta</button><button data-v="cok">Çok</button></div></div>
+<div><label>Kediyi göster<input type="checkbox" data-c="cat"></label><label>Karla fareyle oyna<input type="checkbox" data-c="play"></label><label>Kedi kardan adamı devirebilsin<input type="checkbox" data-c="attack"></label><label>Kar pencerelerin önüne de yağsın<input type="checkbox" data-c="front"></label><label>Bilgisayar açılınca başlat<input type="checkbox" data-c="login"></label></div>
+<div class="act"><button data-a="call">Kediyi çağır</button><button data-a="clean">Karı temizlet</button><button data-a="melt">Karı erit</button></div></main><script type="module" src="panel.js"></script></body></html>

@@ -1,0 +1,8 @@
+Karpati, Mac'te ilk açılış
+
+1. Karpati-Mac dosyasına çift tıkla, Karpati simgesini Applications (Uygulamalar) klasörüne sürükle.
+2. Uygulamalar'dan Karpati'yi aç. Mac bir uyarı gösterecek. "Bitti"ye bas, "Çöp Sepeti'ne Taşı"ya basma.
+3. Sistem Ayarları > Gizlilik ve Güvenlik bölümünü aç, en alta in, Karpati'nin yanındaki "Yine de Aç"a bas ve parolanı gir.
+4. Karpati açılır. Simgesi ekranın üstündeki menü çubuğunda durur; ayarlar ve çıkış oradadır.
+
+Uyarının nedeni: uygulama Apple'ın ücretli geliştirici hesabıyla imzalanmadı. Bu adımları yalnızca dosyayı tanıdığın birinden aldıysan uygula.

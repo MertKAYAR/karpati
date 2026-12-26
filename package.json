@@ -1,0 +1,68 @@
+{
+  "name": "karpati",
+  "productName": "Karpati",
+  "version": "0.3.0",
+  "description": "Masaüstünde karla oynayan keçe kedi (Windows ve macOS)",
+  "main": "src/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac"
+  },
+  "dependencies": {
+    "koffi": "^3.5.1"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "author": "Karpati",
+  "build": {
+    "appId": "app.karpati",
+    "productName": "Karpati",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "!src/overlay/demo.js"
+    ],
+    "asarUnpack": [
+      "**/*.node"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "assets/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "Karpati-Kurulum-${version}.${ext}"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png",
+      "category": "public.app-category.entertainment",
+      "extendInfo": {
+        "LSUIElement": true
+      },
+      "identity": "-",
+      "hardenedRuntime": false,
+      "x64ArchFiles": "**/@koromix/**"
+    },
+    "dmg": {
+      "artifactName": "Karpati-Mac-${version}.${ext}"
+    }
+  }
+}

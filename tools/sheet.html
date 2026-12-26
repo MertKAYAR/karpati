@@ -1,0 +1,11 @@
+<body style="margin:0;background:linear-gradient(#8fa9c9,#dfe7f2)"><canvas id=c width=1500 height=1080></canvas>
+<script type=module>
+// ?poz: her klibin bir karesi   ?film=klip,klip: zaman şeridi
+import {CatGL,COATS} from '../src/overlay/catgl.js'; import {Rig,CLIPS,strideOf} from '../src/overlay/rig.js';
+const u=new URLSearchParams(location.search),g=c.getContext('2d'),gl=new CatGL(300);g.font='14px Segoe UI';const cs=Object.keys(COATS),V={walk:3,trot:6,run:12,creep:1.2};
+const ctx=(n,t,d=1)=>({clip:n,t,time:t,dir:d,look:[0,0],v:V[n]||0,ph:V[n]?t*V[n]/strideOf(n,V[n]):0,k:n=='leap'?Math.min(1,t/.45):0});
+try{ if(u.get('film')){let y=0;const N=+u.get('n')||12,D=+u.get('dt')||.08,sz=1500/N;for(const n of u.get('film').split(',')){const r=new Rig();r.face=1;for(let i=0;i<60;i++){r.blink=3;r.update(.016,ctx('stand',i*.016))}let t=0;for(let k=0;k<N;k++){r.blink=3;g.drawImage(gl.draw(r,u.get('coat')||'duman',t),k*sz-sz*.12,y-sz*.08,sz*1.24,sz*1.24);if(k%3==0)g.fillText(n+' '+t.toFixed(2),k*sz+4,y+14);for(let j=0;j<8;j++){t+=D/8;r.update(D/8,ctx(n,t))}}y+=sz*1.02}}
+else{let i=0;for(const n of Object.keys(CLIPS)){const r=new Rig(),d=i%4==3?-1:1;r.face=d;r.faceS.x=d;let t=0;const T={paw:.17,land:.10,leap:.09,yawn:.9,stretch:1,shake:.12,fall:.5}[n]||1.9;while(t<T){t+=.016;r.blink=3;r.update(.016,ctx(n,t,d));}
+ const x=i%7*212,y=(i/7|0)*212;g.drawImage(gl.draw(r,cs[i%5],t),x-20,y-22,250,250);g.fillText(n,x+90,y+206);i++}}
+document.title='ok'}catch(e){document.title='ERR '+e.message+e.stack;console.error(e)}
+</script>

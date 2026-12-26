@@ -1,0 +1,36 @@
+name: Mac dosyası
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci
+      # Tek dosya hem Apple silicon hem Intel'de çalışsın diye iki yerel kitaplık da gerekir
+      - run: npm install --no-save --force @koromix/koffi-darwin-arm64@3.5.1 @koromix/koffi-darwin-x64@3.5.1
+      - name: Kaynaktan dene
+        run: mkdir -p sonuc && KARPATI_TEST=mac LIVE_OUT=sonuc npx electron . | tee sonuc/deneme.txt; exit ${PIPESTATUS[0]}
+      - run: npm run dist:mac -- --publish never
+      - name: Paketi dene
+        run: |
+          hdiutil attach dist/*.dmg -mountpoint /tmp/k -nobrowse
+          cp -R /tmp/k/Karpati.app /Applications/
+          codesign --verify --deep --strict --verbose=2 /Applications/Karpati.app
+          lipo -archs /Applications/Karpati.app/Contents/MacOS/Karpati
+          find /Applications/Karpati.app -name '*.node'
+          plutil -extract LSMinimumSystemVersion raw /Applications/Karpati.app/Contents/Info.plist
+          /Applications/Karpati.app/Contents/MacOS/Karpati > sonuc/paket.txt 2>&1 & P=$!
+          sleep 12; kill -0 $P; screencapture -x sonuc/paket.png || true; kill $P; cat sonuc/paket.txt
+          ! grep -i 'error' sonuc/paket.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: karpati-mac
+          path: |
+            dist/*.dmg
+            sonuc/*

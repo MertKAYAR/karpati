@@ -1,0 +1,7 @@
+<body style="margin:0;background:linear-gradient(90deg,#fff,#cfd8e6 50%,#1c2740)"><canvas id=c width=1500 height=520></canvas>
+<script type=module>
+import {CatGL} from '../src/overlay/catgl.js'; import {Rig} from '../src/overlay/rig.js';
+const g=c.getContext('2d'),gl=new CatGL(600);let i=0;g.imageSmoothingQuality='high';
+for(const [n,k,s,d] of [['sit','zencefil',500,1],['sleep','zencefil',400,1],['stand','duman',300,-1],['sleep','sutlac',160,1],['walk','zencefil',130,1],['roll','duman',160,1]]){const r=new Rig();let t=0;for(let q=0;q<120;q++){t+=.016;r.blink=3;r.update(.016,n,t,t*9,d,[0,0]);}
+gl.resize(Math.min(600,s*2));g.drawImage(gl.draw(r,k,t),i,20,s,s);i+=s*.8}document.title='ok'
+</script>
