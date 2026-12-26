@@ -23,7 +23,7 @@ Masaüstünde yaşayan keçe kedi ve biriken kar. Windows ve macOS için tek kod
 ## Paketleme
 
     npm run dist:win
-    npm run dist:mac     (yalnızca Mac üzerinde çalışır)
+    npm run dist:mac     (yalnızca Mac üzerinde; GitHub'da "Mac dosyası" iş akışı derler, dener ve dmg verir)
 
 ## Klasörler
 

@@ -5,4 +5,6 @@ Karpati, Mac'te ilk açılış
 3. Sistem Ayarları > Gizlilik ve Güvenlik bölümünü aç, en alta in, Karpati'nin yanındaki "Yine de Aç"a bas ve parolanı gir.
 4. Karpati açılır. Simgesi ekranın üstündeki menü çubuğunda durur; ayarlar ve çıkış oradadır.
 
+Gereken: macOS 13 ya da daha yenisi. Intel ve Apple işlemcili Mac için aynı dosya.
+
 Uyarının nedeni: uygulama Apple'ın ücretli geliştirici hesabıyla imzalanmadı. Bu adımları yalnızca dosyayı tanıdığın birinden aldıysan uygula.
