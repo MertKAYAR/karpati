@@ -1,0 +1,36 @@
+name: Windows dosyası
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci
+      - run: npm run dist:win -- --publish never
+      - name: Kur, aç, kaldır
+        shell: pwsh
+        run: |
+          mkdir sonuc | Out-Null
+          $exe = (Get-Item dist/Karpati-Kurulum-*.exe).FullName
+          $p = Start-Process $exe -ArgumentList '/S' -PassThru; if (-not $p.WaitForExit(120000)) { throw 'kurulum bitmedi' }; "kurulum çıkış kodu $($p.ExitCode)"
+          $app = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter Karpati.exe | Select-Object -First 1; if (-not $app) { throw 'kurulan uygulama yok' }; $app.FullName
+          Get-Process Karpati -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2
+          Start-Process $app.FullName -RedirectStandardError sonuc/hata.txt -RedirectStandardOutput sonuc/cikti.txt; Start-Sleep 15
+          $n = @(Get-Process Karpati -ErrorAction SilentlyContinue).Count; "çalışan süreç $n"; if ($n -lt 3) { throw 'uygulama açık kalmadı' }
+          Add-Type -A System.Windows.Forms, System.Drawing; $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = [Drawing.Bitmap]::new($b.Width, $b.Height); [Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size); $i.Save("$pwd\sonuc\paket.png")
+          Get-Content sonuc/hata.txt, sonuc/cikti.txt
+          Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs", "$env:USERPROFILE\Desktop" -Filter Karpati* | ForEach-Object FullName
+          Get-Process Karpati | Stop-Process -Force; Start-Sleep 2
+          $u = Get-ChildItem $app.DirectoryName -Filter 'Uninstall*.exe'; Start-Process $u.FullName -ArgumentList '/S' -Wait; Start-Sleep 8; "kaldırınca kalan: $(Test-Path $app.FullName)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: karpati-windows
+          path: |
+            dist/*.exe
+            sonuc/*
