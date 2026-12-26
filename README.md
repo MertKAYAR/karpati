@@ -2,6 +2,10 @@
 
 Masaüstünde yaşayan keçe kedi ve biriken kar. Windows ve macOS için tek kod (Electron).
 
+## Mac için indirme
+
+[Karpati-Mac-0.3.0.dmg](https://github.com/MertKAYAR/karpati/releases/download/v0.3.0/Karpati-Mac-0.3.0.dmg) dosyası yeterli, depoyu indirmeye gerek yok. İlk açılış adımları: [MAC-KURULUM.txt](MAC-KURULUM.txt)
+
 ## Çalıştırma
 
     npm install
