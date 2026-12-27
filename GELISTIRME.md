@@ -16,4 +16,6 @@
 - `src/native` Windows ve macOS bağlantıları
 - `src/overlay` kedi (`catgl`, `rig`, `brain`), kar (`world`), kardan adam (`snowman`, `wardrobe`)
 - `src/panel` ayar penceresi
-- `tools` denemeler: `scene.js` sahte masaüstü, `live.js` gerçek Windows, `kapan.js` pencere kapanma ve çökme, `sheet.html` duruşlar ve hareket şeritleri
+- `tools` denemeler: `scene.js` sahte masaüstü, `live.js` gerçek Windows, `kapan.js` pencere kapanma ve çökme, `sheet.html` duruşlar ve hareket şeritleri, `yonler.html` hayvanlar sekiz yönden, `pati.js` patinin imlece uzaklığı
+
+Kaynaktan denerken (`KARPATI_TEST`) ok gizlenmez; GitHub'daki denemelerde gizlenir ve geri geldiği yoklanır.

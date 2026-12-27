@@ -1,8 +1,8 @@
 {
   "name": "karpati",
   "productName": "Karpati",
-  "version": "0.3.0",
-  "description": "Masaüstünde karla oynayan keçe kedi (Windows ve macOS)",
+  "version": "0.4.0",
+  "description": "Masaüstünde imlecini takip eden kedi, yavru köpek ve kar (Windows ve macOS)",
   "main": "src/main.js",
   "private": true,
   "scripts": {

@@ -1,0 +1,7 @@
+<body style="margin:0;background:linear-gradient(#e9edf4,#cfd9e8)"><canvas id=c width=1500 height=1000></canvas>
+<script type=module>
+// Her hayvan sekiz yönden: üst sıra otururken, alt sıra yürürken
+import {CatGL,COATS} from '../src/overlay/catgl.js'; import {Rig,strideOf} from '../src/overlay/rig.js'; import {sticker} from '../src/overlay/sticker.js';
+const u=new URLSearchParams(location.search),g=c.getContext('2d'),gl=new CatGL(400),cs=(u.get('coat')||Object.keys(COATS).join()).split(',');g.font='13px Segoe UI';
+try{const n=cs.length*2>4?cs.length:cs.length*2,H=1000/n,W=1500/8,q=Math.min(W*1.35,H*1.45);for(let r=0;r<n;r++){const co=cs[r%cs.length],walk=cs.length<=2&&r>=cs.length;for(let i=0;i<8;i++){const R=new Rig();R.dog=!!COATS[co].dog;R.pant=R.dog&&walk?1:0;const phi=(i-1)*Math.PI/4+(i==1?.6:0);R.phiS.x=phi;for(let t=0;t<1;t+=.016){R.blink=3;R.update(.016,{clip:walk?'walk':'sit',t,time:t,dir:1,phi,v:3,ph:walk?t*3/strideOf('walk',3):0,look:[0,0]})}sticker(g,gl.draw(R,co,1,u.get('atki')!=='0'),i*W+W/2,r*H+H*.88,q)}g.fillStyle='#234';g.fillText(COATS[co].ad,6,r*H+16)}document.title='ok'}catch(e){document.title='ERR '+e.message}
+</script>

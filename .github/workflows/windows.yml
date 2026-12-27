@@ -26,6 +26,7 @@ jobs:
           Get-Content sonuc/hata.txt, sonuc/cikti.txt
           Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs", "$env:USERPROFILE\Desktop" -Filter Karpati* | ForEach-Object FullName
           Get-Process Karpati | Stop-Process -Force; Start-Sleep 2
+          ./tools/imlec.ps1 $app.FullName "$pwd\sonuc"
           $u = Get-ChildItem $app.DirectoryName -Filter 'Uninstall*.exe'; Start-Process $u.FullName -ArgumentList '/S' -Wait; Start-Sleep 8; "kaldırınca kalan: $(Test-Path $app.FullName)"
       - uses: actions/upload-artifact@v4
         if: always()

@@ -2,16 +2,17 @@
 import { Rig, strideOf } from './rig.js';
 import { VIEW_UNITS, FOOT } from './catgl.js';
 import { drawHead } from './snowman.js';
+import { sticker } from './sticker.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), pickOf = a => a[Math.random() * a.length | 0], TAU = Math.PI * 2, ease = t => (t = clamp(t, 0, 1), t * t * (3 - 2 * t));
 // Baş dönmesi için farenin aralıksız sallanması gereken süre (sn)
 export const DIZZY_AFTER = 2.8;
 
 export class Brain {
-  constructor(world) { this.w = world; this.rig = new Rig(); this.x = 300; this.y = 300; this.vx = 0; this.vy = 0; this.dir = 1; this.phase = 0; this.pose = 'sit'; this.pt = 0; this.pk = 0; this.gv = 0; this.q = 190; this.t = 0; this.idle = 0; this.script = null; this.on = null; this.dx = 0; this.mode = 'oyuncu'; this.attackOk = true; this.moving = false; this.side = 1; this.recall = 0; this.tilt = 0; this.spin = 0; this.spinV = 0; this.zz = []; this.cool = 3; this.busy = false; this.typing = 0; this.away = false; this.shake = 0; this.air = 0; this.focus = null; this.stars = 0; this.ax = 0; this.ay = 0; this.pvx = 0; this.pvy = 0; }
+  constructor(world) { this.w = world; this.rig = new Rig(); this.x = 300; this.y = 300; this.vx = 0; this.vy = 0; this.dir = 1; this.phase = 0; this.pose = 'sit'; this.pt = 0; this.pk = 0; this.gv = 0; this.q = 190; this.t = 0; this.idle = 0; this.script = null; this.on = null; this.dx = 0; this.mode = 'oyuncu'; this.attackOk = true; this.moving = false; this.side = 1; this.recall = 0; this.tilt = 0; this.spin = 0; this.spinV = 0; this.zz = []; this.cool = 3; this.busy = false; this.typing = 0; this.away = false; this.shake = 0; this.air = 0; this.focus = null; this.stars = 0; this.ax = 0; this.ay = 0; this.pvx = 0; this.pvy = 0; this.grip = null; this.hits = []; this.hearts = []; this.bubble = null; this.paw = 1; this.pet = 0; this.sv = 0; this.hv = 0; this.outline = true; this.scarf = true; this.dog = false; }
   get s() { return this.q / VIEW_UNITS; }
   setPose(n, pt) { if (n !== this.pose) this.pt = 0; this.pose = n; if (pt != null) this.pt = pt; }
-  run(gen, busy = false) { this.focus = null; this.carry = null; this.script = gen; this.busy = busy; }
-  stop() { if (this.carry) this.release(0); this.script = null; this.busy = false; this.focus = null; this.air = 0; this.tilt = 0; }
+  run(gen, busy = false) { this.focus = null; this.carry = null; this.grip = null; this.tapping = false; this.script = gen; this.busy = busy; }
+  stop() { if (this.carry) this.release(0); this.script = null; this.busy = false; this.focus = null; this.grip = null; this.tapping = false; this.air = 0; this.tilt = 0; }
   ledge() { return this.on && this.w.ledges.get(this.on); }
 
   // --- hareket parçaları ---
@@ -70,7 +71,26 @@ export class Brain {
   *act() { const a = pickOf(['groom', 'scratch', 'yawn', 'stretch', 'loaf', 'look']); yield* this.wait({ groom: 3.4, scratch: 1.3, yawn: 1.65, stretch: 1.85, loaf: rnd(3, 6), look: 1.4 }[a], a); }
   *nap() { yield* this.wait(1.65, 'yawn'); for (let i = 0; i < 2; i++) { this.dir = -this.dir; yield* this.wait(.34, 'stand'); } yield* this.wait(.9, 'loaf'); this.setPose('sleep'); let t = 0; const i0 = this.idle; while (this.idle >= Math.min(i0, 1) || this.mode === 'serbest' && t < 25) t += yield; yield* this.wake(); }
   *wake() { this.zz = []; yield* this.wait(.45, 'loaf'); yield* this.wait(1.8, 'stretch'); }
-  *home() { const c = this.cur; yield* this.hop(() => c.x + this.side * this.q * .30, () => Math.min(c.y + this.q * .24, this.w.groundY)); this.idle = 0; }
+  *home() { const c = this.cur; yield* this.hop(() => this.anchor(c)[0], () => this.anchor(c)[1]); this.idle = 0; }
+  // --- imleçle iş ---
+  // İmleç p'deyken hayvanın ayaklarının yeri: ön patisi tam p'ye yetişir. Ekranın en üstünde imlecin altına geçer ve uzanır.
+  anchor(p) { const q = this.q, u = clamp((q * .46 - p.y) / (q * .22), 0, 1); return [p.x + this.side * q * (.185 - .03 * u), Math.min(p.y + q * (.004 + .335 * u), this.w.groundY)]; }
+  pickSide(p) { const q = this.q; this.side = p.x < q * .4 ? 1 : p.x > this.w.W - q * .4 ? -1 : this.x < p.x ? -1 : 1; this.dir = -this.side; }
+  *tap(p, b, hop) { // b: 0 sol, 1 sağ (öteki pati), 2 orta (iki pati)
+    if (hop) { yield* this.hop(() => this.anchor(p)[0], () => this.anchor(p)[1], null, .06); this.idle = 0; } this.tapping = true;
+    const q = this.q; this.paw = b === 2 ? 2 : b === 1 ? 1 : this.paw === 0 ? 1 : 0; this.pickSide(p); this.zz = []; this.pose = ''; this.setPose('tap'); this.vx = this.vy = 0; let t = 0, hit = false;
+    while (t < .42) { const dt = yield, c = this.cur, A = this.anchor(p), d = Math.hypot(A[0] - this.x, A[1] - this.y), k = 1 - Math.exp(-dt * (38 + d / 12)); t += dt; if (c.down && t > .17) t = .17; // basılı tutunca pati yerinde kalır
+      this.pt = t; this.x += (A[0] - this.x) * k; this.y += (A[1] - this.y) * k; const w = t < .105 ? ease((t - .035) / .07) : 1 - ease((t - .20) / .15), y = p.y - (1 - w) * q * .05; this.grip = { t: this.paw === 2 ? { fl: [p.x - q * .022, y], fr: [p.x + q * .022, y] } : { [this.paw === 1 ? 'fl' : 'fr']: [p.x, y] }, w };
+      if (!hit && t >= .10) { hit = true; this.hits.push({ x: p.x, y: p.y, t: 0, b }); this.rig.squash(b === 2 ? 3 : 1.4); } if (t > .22 && Math.hypot(c.x - p.x, c.y - p.y) > q * .3) break; }
+    this.idle = 0; }
+  // Bir şey sürüklenirken iki patisiyle ona tutunur, gövdesi arkadan gelir
+  *drag() { const q = this.q, c = this.cur; let ox = this.x - c.x, oy = this.y - c.y, vx = 0, vy = 0; this.setPose('hold'); this.tilt = 0; const w0 = this.grip ? this.grip.w : 0; let t = 0;
+    while (c.down && !this.w.held) { const dt = yield; t += dt; const e = 1 - Math.exp(-dt * 9); vx += (c.vx - vx) * e; vy += (c.vy - vy) * e; const v = Math.hypot(vx, vy); if (Math.abs(vx) > 130 && Math.abs(vx) > Math.abs(vy) * .4) this.side = -Math.sign(vx); if (c.x < q * .3) this.side = 1; if (c.x > this.w.W - q * .3) this.side = -1;
+      const pull = clamp(v / 900, 0, 1), up = Math.max(clamp(-vy / 700, 0, 1), clamp((q * .46 - c.y) / (q * .22), 0, 1)), k = 1 - Math.exp(-dt * 13); ox += (this.side * q * (.185 + .035 * pull - .05 * up) - ox) * k; oy += (q * (.004 + .30 * up) - oy) * k; this.x = c.x + ox; this.y = Math.min(c.y + oy, this.w.groundY); this.dir = -this.side; this.hv += (v / this.s - this.hv) * e; this.phase += Math.min(4.6, this.hv / 1.4) * dt;
+      const w = Math.min(1, w0 + t / .09); this.grip = { t: { fl: [c.x - q * .024, c.y + q * .004], fr: [c.x + q * .024, c.y - q * .004] }, w }; this.idle = 0; if (v > 700 && Math.random() < dt * 14) this.w.puff(this.x + this.side * q * .14, this.y, 1, -vx * .08, -50); }
+    this.grip = null; this.vx = this.vy = 0; this.hv = 0; this.rig.squash(3); yield* this.wait(.22, 'land'); }
+  *love() { this.setPose('love'); let n = 0; while (this.pet > .25) { const dt = yield; if ((n -= dt) < 0) { n = .26; const s = pickOf([-1, 1]); this.hearts.push({ x: this.x + s * this.q * rnd(.04, .17), y: this.y - this.q * rnd(.38, .48), t: 0, s: rnd(.7, 1.2), d: s }); } } yield* this.wait(.5, 'content'); }
+  volume() { if (this.typing > 0 && this.away) return; this.bubble = { t: 0 }; if (!this.busy && (!this.script || this.pose === 'meow' || this.pose === 'sleep' || this.pose === 'loaf')) { this.zz = []; this.pose = ''; this.setPose('meow', 0); this.run(this.wait(.9)); } }
   *rest() { const sp = this.spotNear(this.cur.x, this.cur.y, true); this.away = true; if (sp) yield* this.goTo(sp); while (this.typing > 0) yield* this.wait(rnd(2, 4), pickOf(['sit', 'loaf', 'sit', 'groom'])); yield* this.wait(.8, 'sit'); this.away = false; }
   *dizzy() { yield* this.wait(.95, 'stagger'); this.rig.squash(4); yield* this.wait(2.1, 'flat'); yield* this.wait(.35, 'crouch'); yield* this.wait(.85, 'shake'); }
   *cheer(s) { const l = this.w.ledges.get(s.on); this.focus = { x: s.x, y: s.y - 60 }; if (l) { yield* this.goTo({ l, x: this.freeSide(l, s.x, s.balls[0] + this.q * .27) }); this.dir = Math.sign(s.x - this.x) || 1; } yield* this.wait(3, 'happy'); }
@@ -84,57 +104,68 @@ export class Brain {
 
   // --- ana döngü ---
   event(e) { const free = this.mode !== 'yanimda' && !(this.typing > 0); if (e.type === 'stack' || e.type === 'snowman') { if (!this.busy || this.watching) { this.watching = false; this.focusX = e.s.x; this.run(e.type === 'stack' ? this.approve() : free ? this.cheer(e.s) : this.wait(2.5, 'happy'), true); } return; } if (this.busy) return; if (e.type === 'land' && e.thrown && free) this.run(this.chase(e.b), true); }
-  click() { if (this.busy || this.typing > 0 || this.on || this.script && this.pose !== 'groom' && this.pose !== 'loaf') return; const c = this.cur, dx = c.x - this.x, dy = this.y - c.y; if (Math.hypot(dx, dy) > this.q * .85) return; this.dir = dx < 0 ? -1 : 1; this.aim = [clamp(Math.abs(dx) / this.s / .82, .72, 1.12), clamp(dy / this.s, .16, .95)]; this.setPose('paw', 0); this.run(this.wait(.66)); }
+  click(b, x, y) { if (this.w.held || this.mode === 'serbest' || this.busy) return; const p = { x, y }, on = !!this.on; this.away = false; this.typing = 0; this.recall = 0; if (this.carry) this.release(0); this.air = 0; this.tilt = 0; this.run(this.tap(p, b, on)); this.press = { x, y }; }
   wheel(d) { if (this.busy || this.on || this.script && this.pose !== 'tuck' && this.pose !== 'land') return; this.spinV = clamp(this.spinV - Math.sign(d) * 5.5, -15, 15); if (Math.abs(this.spinV) > 3.2 && this.pose !== 'tuck') this.run(this.tumble()); }
   update(dt, cur) {
-    const w = this.w; this.t += dt; this.pt += dt; this.cool -= dt; const px = this.x, py = this.y; this.cur = cur;
+    const w = this.w; this.t += dt; this.pt += dt; this.cool -= dt; const px = this.x, py = this.y; this.cur = cur; this.phi = null;
     if (cur.moved > .5) { this.idle = 0; this.recall += cur.moved; } else this.idle += dt; this.recall = Math.max(0, this.recall - dt * 260);
     // sallama: yalnızca aralıksız ve geniş ileri geri hareket sayılır; süre dolunca başı döner
-    const sg = Math.sign(cur.dx); if (sg && sg !== this.lastS) { if (Math.abs(this.revd || 0) > 60) this.revT = this.t; this.revd = 0; this.lastS = sg; } this.revd = (this.revd || 0) + cur.dx; if (this.t - (this.revT ?? -9) < .40 && !w.held) this.shake += dt; else this.shake = Math.max(0, this.shake - dt * 2);
+    const sg = Math.sign(cur.dx); if (sg && sg !== this.lastS) { if (Math.abs(this.revd || 0) > 60) this.revT = this.t; if (Math.abs(this.revd || 0) > 18) this.revG = this.t; this.revd = 0; this.lastS = sg; } this.revd = (this.revd || 0) + cur.dx; if (this.t - (this.revT ?? -9) < .40 && !w.held && !cur.down && this.sv > 850) this.shake += dt; else this.shake = Math.max(0, this.shake - dt * 2);
     if (this.shake > DIZZY_AFTER && !this.busy && !this.on) { this.shake = 0; this.revT = -9; this.run(this.dizzy(), true); }
+    // yavaşça sağa sola gezdirince sevilmiş sayılır
+    this.sv += (Math.abs(cur.dx) / dt - this.sv) * Math.min(1, dt * 5); this.pet = this.t - (this.revG ?? -9) < .55 && this.sv > 70 && this.sv < 850 && !cur.down && !w.held ? Math.min(1.1, this.pet + dt) : Math.max(0, this.pet - dt * 1.6); if (this.pet > .85 && !this.script && !this.on && this.mode !== 'serbest') this.run(this.love());
+    if (cur.down && this.press && !w.held && !this.on && this.pose !== 'hold' && (this.tapping || !this.script) && this.mode !== 'serbest' && Math.hypot(cur.x - this.press.x, cur.y - this.press.y) > 7) { const g = this.grip; this.run(this.drag(), true); this.grip = g; } if (!cur.down) this.press = null;
     if (cur.typing) this.typing = 3.5; else this.typing -= dt; if (this.typing > 0 && cur.typing && !this.busy && !this.away && !this.on && this.mode !== 'serbest') this.run(this.rest());
     if (w.held && w.held.k === 'ball' && w.held.t > .3 && !this.busy && this.mode !== 'yanimda' && !(this.typing > 0)) { this.run(this.supervise(), true); this.watching = true; }
     if (this.on) { const l = this.ledge(); if (!l || !w.vis(l, l.x + this.dx)) { if (this.carry) this.release(0); this.leave(); this.away = false; this.air = 0; this.tilt = 0; this.run(this.fall(), true); } }
     if (this.script) { const r = this.script.next(dt); if (r.done) { this.stop(); this.watching = false; this.away = false; this.cool = this.mode === 'serbest' ? rnd(1, 4) : rnd(5, 12); } }
-    const auto = this.mode === 'oyuncu'; if (this.on && auto && !this.busy && !this.away && this.recall > 900 && this.pose !== 'leap') { this.recall = 0; this.run(this.home()); }
+    const auto = this.mode === 'oyuncu'; if (this.on && auto && !this.busy && !this.away && this.recall > 420 && this.pose !== 'leap') { this.recall = 0; this.run(this.home()); }
     if (!this.script) {
       if (this.on && this.mode === 'yanimda') this.run(this.home());
-      else if ((this.mode === 'serbest' || auto && this.idle > 5) && this.cool < 0 && !w.held) { const sp = this.mode === 'serbest' ? (s => s && { l: s.l, x: rnd(s.a, s.b) })(pickOf(this.spots())) : this.spotNear(cur.x, cur.y); if (sp) this.run(this.play(sp)); }
-      else if (!this.on && this.mode !== 'serbest') this.follow(dt, cur); else if (this.on && this.recall > 500 && this.mode !== 'serbest') this.run(this.home()); else if (this.pose !== 'sleep') this.setPose('sit'); }
-    else if (this.pose === 'tuck') this.chaseCursor(dt, cur);
+      else if ((this.mode === 'serbest' || auto && this.idle > 6) && this.cool < 0 && !w.held) { const sp = this.mode === 'serbest' ? (s => s && { l: s.l, x: rnd(s.a, s.b) })(pickOf(this.spots())) : this.spotNear(cur.x, cur.y); if (sp) this.run(this.play(sp)); }
+      else if (!this.on && this.mode !== 'serbest') this.follow(dt, cur); else if (this.on && this.recall > 420 && this.mode !== 'serbest') this.run(this.home()); else if (this.pose !== 'sleep') this.setPose('sit'); }
+    else if (this.pose === 'tuck' || this.pose === 'love') this.chaseCursor(dt, cur);
     const l = this.ledge(); if (l) { this.x = l.x + this.dx; this.y = l.y - this.lift(l, this.x) - this.air; }
     this.x = clamp(this.x, 10, w.W - 10); this.y = clamp(this.y, 30, w.groundY + 2);
     // ivme: kafa, kulak, kuyruk ve atkı bunun arkasından savrulur
     const f = Math.min(1, dt * 16), ox = this.pvx, oy = this.pvy; this.pvx += ((this.x - px) / dt - this.pvx) * f; this.pvy += ((this.y - py) / dt - this.pvy) * f; const e = Math.min(1, dt * 14); this.ax += ((this.pvx - ox) / dt / this.s * this.dir - this.ax) * e; this.ay += (-(this.pvy - oy) / dt / this.s - this.ay) * e;
     const F = this.focus || (w.held ? w.held.o : null) || cur, headY = this.y - this.q * .33; let look = [clamp((F.x - this.x) / 210, -1, 1), clamp((headY - F.y) / 190, -1, 1)]; if (F === cur && this.idle > 4) { if ((this.gt = (this.gt || 0) - dt) < 0) { this.gt = rnd(1.2, 3.5); this.gl = Math.random() < .4 ? null : [rnd(-1, 1), rnd(-.3, .7)]; } if (this.gl) look = this.gl; }
     const wooz = clamp((this.shake - .9) / (DIZZY_AFTER - .9), 0, 1), cont = ['sit', 'sleep', 'stand', 'watch', 'content', 'loaf'].includes(this.pose);
-    this.rig.update(dt, { clip: this.pose, t: cont ? this.t : this.pt, time: this.t, ph: this.phase, v: this.gv, k: this.pose === 'leap' ? this.pk : 0, aim: this.aim, dir: this.dir, look, accel: [clamp(this.ax, -60, 60), clamp(this.ay, -60, 60)], vx: clamp(this.pvx * this.dir / this.s, -9, 9), tilt: this.tilt + this.spin, full: this.pose === 'tuck' || this.spin !== 0, wooz }); this.snowOnHead = Math.max(0, (this.snowOnHead || 0) - dt);
+    this.rig.dog = this.dog; this.rig.pant = this.dog ? (this.rig.pant || 0) + ((['run', 'trot', 'happy', 'love', 'content', 'hold'].includes(this.pose) ? 1 : 0) - (this.rig.pant || 0)) * Math.min(1, dt * 7) : 0;
+    for (const h of this.hits) h.t += dt; this.hits = this.hits.filter(h => h.t < .34); for (const h of this.hearts) h.t += dt; this.hearts = this.hearts.filter(h => h.t < 1.1); if (this.bubble && (this.bubble.t += dt) > 1.25) this.bubble = null;
+    this.rig.update(dt, { clip: this.pose, t: cont ? this.t : this.pt, time: this.t, ph: this.phase, v: this.pose === 'hold' ? this.hv : this.gv, k: this.pose === 'leap' ? this.pk : 0, paw: this.paw, hi: this.grip ? clamp((this.y - Object.values(this.grip.t)[0][1]) / this.s - .15, 0, 1) : 0, reach: this.grip && Object.fromEntries(Object.entries(this.grip.t).map(([k, p]) => [k, [(p[0] - this.x) / this.s, (this.y - p[1]) / this.s, this.grip.w]])), phi: this.phi, dir: this.dir, look, accel: [clamp(this.ax, -60, 60), clamp(this.ay, -60, 60)], vx: clamp(this.pvx * this.dir / this.s, -9, 9), tilt: this.tilt + this.spin, full: this.pose === 'tuck' || this.spin !== 0, wooz }); this.snowOnHead = Math.max(0, (this.snowOnHead || 0) - dt);
     this.stars += ((this.rig.mode === 1 ? 1 : 0) - this.stars) * Math.min(1, dt * 6);
     if (this.pose === 'sleep' && this.pt > 1) { this.zt = (this.zt || 0) - dt; if (this.zt < 0) { this.zt = 1.5; this.zz.push({ t: 0, s: rnd(.8, 1.2) }); } } for (const z of this.zz) z.t += dt; this.zz = this.zz.filter(z => z.t < 2.4);
   }
   // İmlece yumuşakça yetişir: küçük kıpırtılarda yalnızca bakar, uzaklaşınca kalkıp koşar
   chaseCursor(dt, c) {
     const q = this.q, g = this.moving ? .02 : .14; if (this.x < c.x - q * g) this.side = -1; else if (this.x > c.x + q * g) this.side = 1; if (c.x < q * .4) this.side = 1; if (c.x > this.w.W - q * .4) this.side = -1;
-    const tx = c.x + this.side * q * .32, ty = Math.min(c.y + q * .26, this.w.groundY), dx = tx - this.x, dy = ty - this.y, d = Math.hypot(dx, dy); if (d > q * .20) this.moving = true; if (d < 3) this.moving = false; if (!this.moving) { this.vx *= Math.exp(-dt * 14); this.vy *= Math.exp(-dt * 14); } else { // kritik sönümlü takip
-      const W = 7.5 + clamp(d / 260, 0, 1) * 4.5, ax = W * W * dx - 2 * W * this.vx, ay = W * W * dy - 2 * W * this.vy; this.vx += ax * dt; this.vy += ay * dt; } this.x += this.vx * dt; this.y += this.vy * dt; }
+    const [tx, ty] = this.anchor(c), dx = tx - this.x, dy = ty - this.y, d = Math.hypot(dx, dy); if (d > q * .10) this.moving = true; if (d < 3) this.moving = false; if (!this.moving) { this.vx *= Math.exp(-dt * 14); this.vy *= Math.exp(-dt * 14); } else { // kritik sönümlü takip
+      const W = 11 + clamp(d / 240, 0, 1) * 9, ax = W * W * dx - 2 * W * this.vx, ay = W * W * dy - 2 * W * this.vy; this.vx += ax * dt; this.vy += ay * dt; } this.x += this.vx * dt; this.y += this.vy * dt; }
   follow(dt, c) {
     this.chaseCursor(dt, c); const v = Math.hypot(this.vx, this.vy); const asleep = this.pose === 'sleep' || this.pose === 'loaf' && this.pt > .5 && this.idle > 30;
     if (asleep && this.idle < .5) { this.zz = []; this.run(this.wait(.22, 'crouch')); return; }
-    if (v > 34 && (this.moving || v > 90)) { if (Math.abs(this.vx) > 40) this.dir = Math.sign(this.vx); this.gait(v, dt); this.tilt += (clamp(-this.vy / 1300, -.55, .55) - this.tilt) * Math.min(1, dt * 10); this.w0 = v; }
-    else { this.tilt *= Math.exp(-dt * 12); if ((this.w0 || 0) > 420) { this.rig.squash(2.5); } this.w0 = 0; if (Math.abs(c.x - this.x) > this.q * .08) this.dir = c.x < this.x ? -1 : 1; if (this.idle > 42) { if (this.pose !== 'sleep') this.run(this.nap()); } else if (this.idle > 9 && this.cool < 0 && this.mode === 'yanimda') { this.run(this.act()); } else if (this.idle > 1.1) this.setPose('sit'); else this.setPose('stand'); } }
+    if (v > 34 && (this.moving || v > 90)) { if (Math.abs(this.vx) > 40) this.dir = Math.sign(this.vx); this.gait(v, dt); this.phi = Math.atan2(this.vy + v * .34, this.vx); this.tilt *= Math.exp(-dt * 12); this.w0 = v; } // gittiği yöne döner: yukarı giderken sırtı, aşağı gelirken yüzü görünür
+    else { this.tilt *= Math.exp(-dt * 12); if ((this.w0 || 0) > 420) { this.rig.squash(2.5); } this.w0 = 0; if (Math.abs(c.x - this.x) > this.q * .08) this.dir = c.x < this.x ? -1 : 1; if (this.idle > 20) { if (this.pose !== 'sleep') this.run(this.nap()); } else if (this.idle > 9 && this.cool < 0 && this.mode === 'yanimda') { this.run(this.act()); } else if (this.idle > 1.1) this.setPose('sit'); else this.setPose('stand'); } }
 
   draw(g, gl, coat, dpr) {
-    const q = this.q, x = this.x, y = this.y, l = this.ledge(), s = this.s, img = (gl.resize(Math.min(720, Math.round(q * dpr * 1.5))), gl.draw(this.rig, coat, this.t));
-    if (!l && this.pose !== 'leap' && this.pose !== 'fall') { const k = this.pose === 'tuck' ? .8 : 1; g.fillStyle = 'rgba(25,35,60,.16)'; g.beginPath(); g.ellipse(x, y, q * .20 * k, q * .035, 0, 0, 6.3); g.fill(); }
+    const q = this.q, x = this.x, y = this.y, l = this.ledge(), s = this.s, img = (gl.resize(Math.min(720, Math.round(q * dpr * 1.5))), gl.draw(this.rig, coat, this.t, this.scarf));
+    if (!l && this.pose !== 'leap' && this.pose !== 'fall') { const k = this.pose === 'tuck' ? .8 : 1; g.fillStyle = 'rgba(25,35,60,.13)'; g.beginPath(); g.ellipse(x, y, q * .20 * k, q * .035, 0, 0, 6.3); g.fill(); }
     g.save(); if (l) { g.beginPath(); g.rect(x - q, 0, q * 2, l.y + 1); g.clip(); } // patiler pencerenin içine taşmasın
-    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(img, x - q / 2, y - q * (1 - FOOT / VIEW_UNITS), q, q);
-    const P = v => { const p = this.rig.headPoint(v); return [x + p[0] * s, y - p[1] * s, p[2]]; }, noWh = ['roll', 'dive', 'hug', 'flat', 'tuck'].includes(this.pose) || this.spin;
+    sticker(g, img, x, y, q, { outline: this.outline, shadow: !l && this.pose !== 'leap' && this.pose !== 'fall' });
+    const P = v => { const p = this.rig.headPoint(v); return [x + p[0] * s, y - p[1] * s, p[2]]; }, noWh = this.dog || ['roll', 'dive', 'hug', 'flat', 'tuck'].includes(this.pose) || this.spin;
     if (!noWh) { g.lineCap = 'round'; g.lineWidth = Math.max(.6, q / 260); for (const c of ['rgba(60,50,60,.30)', 'rgba(255,255,255,.85)']) { g.strokeStyle = c; for (const d of [-1, 1]) for (let i = 0; i < 3; i++) { const a = P([d * .23, -.125 - i * .03, .37]), b = P([d * (.60 - i * .04), -.05 - i * .075, .24]); if (a[2] < .15) continue; const o = c[5] === '6' ? .6 : 0; g.beginPath(); g.moveTo(a[0], a[1] + o); g.quadraticCurveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 1.5 + o, b[0], b[1] + o); g.stroke(); } } }
     if (this.snowOnHead > 0) { const p = P([0, .36, .06]); g.globalAlpha = Math.min(1, this.snowOnHead * 4); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(p[0], p[1] - 1, q * .068, q * .034, 0, 0, 6.3); g.ellipse(p[0] - q * .02, p[1] - q * .018, q * .04, q * .03, 0, 0, 6.3); g.fill(); g.globalAlpha = 1; }
     if (this.carry) { const [cx, cy] = this.carryPos(); drawHead(g, cx, cy, this.carry.r, this.carry.items, this.dir * (.35 + Math.sin(this.pt * 9) * .08), this.carry.seed); }
     g.restore(); if (l && !(this.air > 4)) this.w.drawLedge(g, l, .42, x - q * .42, x + q * .42);
     if (this.stars > .05) { const top = P([0, 0, 0]); for (let i = 0; i < 5; i++) { const a = this.t * 4 + i * 1.257, X = top[0] + Math.cos(a) * q * .17, Y = top[1] - q * .19 + Math.sin(a) * q * .05; flake(g, X, Y, q * .026 * (1 + .25 * Math.sin(a)) * this.stars, a); } }
+    for (const h of this.hits) { const k = h.t / .34, r0 = q * (.035 + .05 * out(k)), r1 = q * (.055 + .075 * out(k)); g.lineCap = 'round'; g.globalAlpha = 1 - k * k; for (const [w, c] of [[q * .022, '#fff'], [q * .010, '#2b3558']]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + .39; g.moveTo(h.x + Math.cos(a) * r0, h.y + Math.sin(a) * r0 * .8); g.lineTo(h.x + Math.cos(a) * r1, h.y + Math.sin(a) * r1 * .8); } g.stroke(); } g.globalAlpha = 1; }
+    if (this.pose === 'love') { g.lineCap = 'round'; for (const [w, c] of [[q * .020, 'rgba(255,255,255,.9)'], [q * .009, 'rgba(43,53,88,.75)']]) { g.strokeStyle = c; g.lineWidth = w; for (const d of [-1, 1]) for (const i of [0, 1]) { const a = Math.sin(this.t * 15) * q * .012; g.beginPath(); g.ellipse(x + a, y - q * .16, q * (.245 + i * .035), q * .16, 0, d > 0 ? -.32 : Math.PI - .32, d > 0 ? .32 : Math.PI + .32); g.stroke(); } } }
+    for (const h of this.hearts) { const k = h.t / 1.1; heart(g, h.x + h.d * k * q * .05 + Math.sin(h.t * 6) * 2, h.y - k * q * .16, q * .034 * h.s * Math.min(1, out(k * 3)), Math.min(1, (1 - k) * 2.2)); }
+    if (this.bubble) { const p = P([0, .60, 0]), k = this.bubble.t, a = Math.min(1, k / .10) * Math.min(1, (1.25 - k) / .15), s = .7 + .3 * back(Math.min(1, k / .16)), txt = this.dog ? 'HAV!' : 'MİYAV!', bw = q * (this.dog ? .24 : .32) * s, bh = q * .125 * s, X = clamp(p[0] + this.dir * q * .10, bw / 2 + 6, this.w.W - bw / 2 - 6), Y = Math.max(p[1] - q * .10, bh / 2 + 6); g.globalAlpha = Math.max(0, a); g.fillStyle = '#fff'; g.strokeStyle = '#2b3558'; g.lineWidth = q * .011; g.beginPath(); g.moveTo(X - bw * .10, Y + bh * .40); g.lineTo(p[0], Y + bh * .95); g.lineTo(X + bw * .08, Y + bh * .40); g.stroke(); g.beginPath(); g.roundRect(X - bw / 2, Y - bh / 2, bw, bh, bh / 2); g.fill(); g.stroke(); g.beginPath(); g.moveTo(X - bw * .09, Y + bh * .36); g.lineTo(p[0], Y + bh * .90); g.lineTo(X + bw * .07, Y + bh * .36); g.fill(); g.fillStyle = '#2b3558'; g.font = `800 ${bh * .56}px "Segoe UI",system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, X, Y + bh * .03); g.textAlign = 'start'; g.textBaseline = 'alphabetic'; g.globalAlpha = 1; }
     const top = P([0, .62, 0]); for (const z of this.zz) { const k = z.t / 2.4; g.globalAlpha = Math.sin(k * Math.PI); g.font = `700 ${q * (.06 + k * .05) * z.s}px "Segoe UI",system-ui`; g.lineWidth = 3; g.strokeStyle = 'rgba(70,95,150,.75)'; g.fillStyle = '#fff'; const X = top[0] + q * .06 + Math.sin(z.t * 3) * 5, Y = top[1] + q * .05 - k * q * .24; g.strokeText('z', X, Y); g.fillText('z', X, Y); g.globalAlpha = 1; }
   }
 }
+const out = k => 1 - (1 - Math.min(1, k)) ** 3, back = t => { t -= 1; return 1 + 2.7 * t * t * t + 1.7 * t * t; };
+function heart(g, x, y, r, a) { g.save(); g.translate(x, y); g.scale(r, r); g.globalAlpha = a; g.beginPath(); g.moveTo(0, .9); g.bezierCurveTo(-1.5, -.1, -.9, -1.1, 0, -.35); g.bezierCurveTo(.9, -1.1, 1.5, -.1, 0, .9); g.lineJoin = 'round'; g.lineWidth = .55; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = '#ff6f8d'; g.fill(); g.restore(); }
 function flake(g, x, y, r, a) { for (const [w, c] of [[r * .75, 'rgba(70,100,160,.55)'], [r * .36, '#fff']]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); for (let i = 0; i < 3; i++) { const b = a + i * 1.047; g.moveTo(x - Math.cos(b) * r, y - Math.sin(b) * r); g.lineTo(x + Math.cos(b) * r, y + Math.sin(b) * r); } g.stroke(); } }
