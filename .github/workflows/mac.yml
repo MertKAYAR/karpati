@@ -1,7 +1,10 @@
 name: Mac dosyası
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      surum: { description: 'Dosyanın ekleneceği taslak sürüm (boşsa eklenmez)', default: '' }
 permissions:
-  contents: read
+  contents: write
 jobs:
   mac:
     runs-on: macos-latest
@@ -31,6 +34,13 @@ jobs:
         if: always()
         with:
           name: karpati-mac
-          path: |
-            dist/*.dmg
-            sonuc/*
+          path: sonuc/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: karpati-mac-kurulum
+          path: dist/*.dmg
+      # Sınamalar geçtiyse ve istendiyse dosyayı taslak sürüme ekler
+      - if: inputs.surum != ''
+        shell: bash
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release upload "${{ inputs.surum }}" dist/*.dmg --clobber -R "${{ github.repository }}"
