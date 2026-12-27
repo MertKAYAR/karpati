@@ -77,7 +77,7 @@ export class Brain {
   anchor(p) { const q = this.q, u = clamp((q * .46 - p.y) / (q * .22), 0, 1); return [p.x + this.side * q * (.185 - .03 * u), Math.min(p.y + q * (.004 + .335 * u), this.w.groundY)]; }
   pickSide(p) { const q = this.q; this.side = p.x < q * .4 ? 1 : p.x > this.w.W - q * .4 ? -1 : this.x < p.x ? -1 : 1; this.dir = -this.side; }
   *tap(p, b, hop) { // b: 0 sol, 1 sağ (öteki pati), 2 orta (iki pati)
-    if (hop) { yield* this.hop(() => this.anchor(p)[0], () => this.anchor(p)[1], null, .06); this.idle = 0; } this.tapping = true;
+    if (hop) { this.pickSide(p); this.leave(); const x0 = this.x, y0 = this.y, A = this.anchor(p), T = clamp(Math.hypot(A[0] - x0, A[1] - y0) / 3600 + .08, .12, .30); let k = 0; this.setPose('leap'); this.rig.squash(-4); while (k < 1) { k = Math.min(1, k + (yield) / T); this.pk = k; this.x = x0 + (A[0] - x0) * k; this.y = y0 + (A[1] - y0) * k - 4 * k * (1 - k) * 40; } this.idle = 0; } this.tapping = true; // karda oynarken tıklanırsa tek sıçrayışta gelir
     const q = this.q; this.paw = b === 2 ? 2 : b === 1 ? 1 : this.paw === 0 ? 1 : 0; this.pickSide(p); this.zz = []; this.pose = ''; this.setPose('tap'); this.vx = this.vy = 0; let t = 0, hit = false;
     while (t < .42) { const dt = yield, c = this.cur, A = this.anchor(p), d = Math.hypot(A[0] - this.x, A[1] - this.y), k = 1 - Math.exp(-dt * (38 + d / 12)); t += dt; if (c.down && t > .17) t = .17; // basılı tutunca pati yerinde kalır
       this.pt = t; this.x += (A[0] - this.x) * k; this.y += (A[1] - this.y) * k; const w = t < .105 ? ease((t - .035) / .07) : 1 - ease((t - .20) / .15), y = p.y - (1 - w) * q * .05; this.grip = { t: this.paw === 2 ? { fl: [p.x - q * .022, y], fr: [p.x + q * .022, y] } : { [this.paw === 1 ? 'fl' : 'fr']: [p.x, y] }, w };
@@ -119,11 +119,11 @@ export class Brain {
     if (w.held && w.held.k === 'ball' && w.held.t > .3 && !this.busy && this.mode !== 'yanimda' && !(this.typing > 0)) { this.run(this.supervise(), true); this.watching = true; }
     if (this.on) { const l = this.ledge(); if (!l || !w.vis(l, l.x + this.dx)) { if (this.carry) this.release(0); this.leave(); this.away = false; this.air = 0; this.tilt = 0; this.run(this.fall(), true); } }
     if (this.script) { const r = this.script.next(dt); if (r.done) { this.stop(); this.watching = false; this.away = false; this.cool = this.mode === 'serbest' ? rnd(1, 4) : rnd(5, 12); } }
-    const auto = this.mode === 'oyuncu'; if (this.on && auto && !this.busy && !this.away && this.recall > 420 && this.pose !== 'leap') { this.recall = 0; this.run(this.home()); }
+    const auto = this.mode === 'oyuncu'; if (this.on && auto && !this.busy && !this.away && this.recall > 160 && this.pose !== 'leap') { this.recall = 0; this.run(this.home()); }
     if (!this.script) {
       if (this.on && this.mode === 'yanimda') this.run(this.home());
       else if ((this.mode === 'serbest' || auto && this.idle > 6) && this.cool < 0 && !w.held) { const sp = this.mode === 'serbest' ? (s => s && { l: s.l, x: rnd(s.a, s.b) })(pickOf(this.spots())) : this.spotNear(cur.x, cur.y); if (sp) this.run(this.play(sp)); }
-      else if (!this.on && this.mode !== 'serbest') this.follow(dt, cur); else if (this.on && this.recall > 420 && this.mode !== 'serbest') this.run(this.home()); else if (this.pose !== 'sleep') this.setPose('sit'); }
+      else if (!this.on && this.mode !== 'serbest') this.follow(dt, cur); else if (this.on && this.recall > 160 && this.mode !== 'serbest') this.run(this.home()); else if (this.pose !== 'sleep') this.setPose('sit'); }
     else if (this.pose === 'tuck' || this.pose === 'love') this.chaseCursor(dt, cur);
     const l = this.ledge(); if (l) { this.x = l.x + this.dx; this.y = l.y - this.lift(l, this.x) - this.air; }
     this.x = clamp(this.x, 10, w.W - 10); this.y = clamp(this.y, 30, w.groundY + 2);
